@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id                   String    @id @default(uuid())
+  email                String    @unique
+  password             String
+  name                 String?
+  avatar               String?
+  plan                 String    @default("free")
+  stripeCustomerId    String?
+  stripeSubscriptionId String?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  workspaces        Workspace[]
+  workspaceMembers  WorkspaceMember[]
+  accounts          SocialAccount[]
+  posts             Post[]
+  hashtags          HashtagSet[]
+  notifications     Notification[]
+}
+
+model Workspace {
+  id        String   @id @default(uuid())
+  name      String
+  ownerId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  owner     User     @relation(fields: [ownerId], references: [id])
+  members   WorkspaceMember[]
+  accounts  SocialAccount[]
+  posts     Post[]
+}
+
+model WorkspaceMember {
+  id          String   @id @default(uuid())
+  workspaceId String
+  userId      String
+  role        String   @default("member")
+  createdAt   DateTime @default(now())
+
+  workspace   Workspace @relation(fields: [workspaceId], references: [id])
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@unique([workspaceId, userId])
+}
+
+model SocialAccount {
+  id              String   @id @default(uuid())
+  userId          String
+  workspaceId     String?
+  platform        String
+  platformUserId  String
+  username        String
+  avatar          String?
+  accessToken     String
+  refreshToken    String?
+  tokenExpiresAt  DateTime?
+  status          String   @default("connected")
+  followers       Int      @default(0)
+  connectedAt     DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user            User     @relation(fields: [userId], references: [id])
+  workspace       Workspace? @relation(fields: [workspaceId], references: [id])
+  posts           Post[]
+  analytics       AnalyticsSnapshot[]
+}
+
+model Post {
+  id            String    @id @default(uuid())
+  userId        String
+  workspaceId   String?
+  title         String
+  caption       String?
+  mediaUrl      String?
+  mediaType     String?
+  platforms     String
+  status        String    @default("draft")
+  scheduledAt   DateTime?
+  publishedAt   DateTime?
+  reach         Int       @default(0)
+  likes         Int       @default(0)
+  comments      Int       @default(0)
+  shares        Int       @default(0)
+  viralScore    Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id])
+  workspace     Workspace? @relation(fields: [workspaceId], references: [id])
+  account       SocialAccount? @relation(fields: [accountId], references: [id])
+  accountId     String?
+}
+
+model AnalyticsSnapshot {
+  id              String   @id @default(uuid())
+  accountId       String
+  date            DateTime
+  followers       Int      @default(0)
+  following       Int      @default(0)
+  posts           Int      @default(0)
+  views           Int      @default(0)
+  likes           Int      @default(0)
+  comments        Int      @default(0)
+  shares          Int      @default(0)
+  saves           Int      @default(0)
+  reach           Int      @default(0)
+  impressions     Int      @default(0)
+  engagementRate  Float    @default(0)
+  createdAt       DateTime @default(now())
+
+  account         SocialAccount @relation(fields: [accountId], references: [id])
+
+  @@unique([accountId, date])
+}
+
+model HashtagSet {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  tags      String
+  usageCount Int     @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model TrendingHashtag {
+  id          String   @id @default(uuid())
+  platform    String
+  tag         String
+  category    String?
+  virality    Int      @default(0)
+  volume24h   Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@unique([platform, tag])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  data      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model ApiKey {
+  id        String   @id @default(uuid())
+  userId    String
+  name      String
+  key       String   @unique
+  lastUsed  DateTime?
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+}
